@@ -1,0 +1,13 @@
+{
+  "name": "atlasweb-project-advisor",
+  "version": "0.1.0",
+  "description": "Plan website projects, compare published SEO packages and explore AtlasWeb services with six read-only MCP tools.",
+  "mcpServers": {
+    "atlasweb": {
+      "url": "https://mcp.atlasweb.pro/mcp",
+      "type": "http",
+      "timeout": 15000
+    }
+  },
+  "contextFileName": "GEMINI.md"
+}
