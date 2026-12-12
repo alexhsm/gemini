@@ -1,0 +1,42 @@
+name: Gemini extension validation
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check manifest and public endpoint
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFile} from 'node:fs/promises';
+          const m=JSON.parse(await readFile('gemini-extension.json','utf8'));
+          assert.equal(m.name,'atlasweb-project-advisor');
+          assert.equal(m.mcpServers.atlasweb.url,'https://mcp.atlasweb.pro/mcp');
+          assert.equal(m.mcpServers.atlasweb.type,'http');
+          const r=await fetch('https://mcp.atlasweb.pro/health',{signal:AbortSignal.timeout(15000)});
+          assert.equal(r.status,200);
+          assert.equal((await r.json()).status,'ok');
+          JS
+      - name: Install published extension and discover MCP
+        run: |
+          export HOME="$(mktemp -d)"
+          export GEMINI_CLI_HOME="$HOME"
+          export GEMINI_CLI_TRUST_WORKSPACE=true
+          export NO_COLOR=1
+          cd "$(mktemp -d)"
+          npm install -g @google/gemini-cli
+          gemini extensions install https://github.com/alexhsm/gemini --ref "${GITHUB_SHA}" --consent
+          gemini extensions list 2>&1 | tee extensions.txt
+          grep -q atlasweb-project-advisor extensions.txt
+          gemini mcp list 2>&1 | tee mcp.txt
+          node -e "const s=require('fs').readFileSync('mcp.txt','utf8').replace(/\\x1b\\[[0-9;]*m/g,'');if(!/atlasweb[^\\n]*Connected/i.test(s))process.exit(1);console.log('GEMINI_EXTENSION=PASS')"
