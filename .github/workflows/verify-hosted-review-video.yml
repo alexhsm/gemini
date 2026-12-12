@@ -1,0 +1,20 @@
+name: Verify hosted review video
+on:
+  push:
+    branches: [openai-review-walkthrough-20261212]
+    paths: ['.github/workflows/verify-hosted-review-video.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Compare public MP4 with immutable GitHub copy
+        run: |
+          curl -fsSL --max-time 30 -D /tmp/headers 'https://atlasweb.pro/media/atlasweb-plugin-walkthrough.mp4' -o /tmp/hostinger.mp4
+          curl -fsSL --max-time 30 'https://raw.githubusercontent.com/alexhsm/gemini/a212985deb894d1c27d049499ac4be359ad253a5/review-walkthrough/atlasweb-mcp-walkthrough.mp4' -o /tmp/github.mp4
+          cmp /tmp/hostinger.mp4 /tmp/github.mp4
+          test "$(wc -c </tmp/hostinger.mp4)" -eq 1026567
+          grep -iE '^content-type:|^content-length:' /tmp/headers
+          echo "PUBLIC_VIDEO=PASS"
